@@ -1,7 +1,7 @@
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getMessaging } from "firebase-admin/messaging";
 import { env } from "../../config/env.js";
-import { getGoogleApp } from "../../config/google-apps.js";
+import { getGoogleApp, googleApps } from "../../config/google-apps.js";
 import { AppError } from "../../utils/app-error.js";
 
 const firebaseApp =
@@ -21,7 +21,8 @@ const DEAD_TOKEN_CODES = [
 ];
 
 export interface PushNotificationInput {
-  appId: string;
+  appId?: string | undefined; // appId or packageName is required
+  packageName?: string | undefined;
   title: string;
   body: string;
   data?: Record<string, string> | undefined;
@@ -30,10 +31,27 @@ export interface PushNotificationInput {
 }
 
 export async function sendPushNotification(input: PushNotificationInput) {
-  const app = getGoogleApp(input.appId);
+  const app = input.appId
+    ? getGoogleApp(input.appId)
+    : Object.values(googleApps).find(
+        (item) => item.packageName === input.packageName,
+      );
 
   if (!app) {
-    throw new AppError(400, "INVALID_APPLICATION", "Unsupported application");
+    throw new AppError(
+      400,
+      "INVALID_APPLICATION",
+      `Unsupported application ${input.appId ?? input.packageName}`,
+    );
+  }
+
+  // If both are supplied, they must belong to the same application.
+  if (input.packageName && input.packageName !== app.packageName) {
+    throw new AppError(
+      400,
+      "APPLICATION_MISMATCH",
+      "appId and packageName do not match",
+    );
   }
 
   const message = {

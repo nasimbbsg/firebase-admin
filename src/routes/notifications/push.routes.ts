@@ -7,7 +7,8 @@ import { AppError } from "../../utils/app-error.js";
 
 const requestSchema = z
   .object({
-    appId: z.string().min(1),
+    appId: z.string().min(1).optional(),
+    packageName: z.string().min(1).optional(),
     title: z.string().min(1).max(200),
     body: z.string().min(1).max(1000),
     data: z.record(z.string(), z.string()).optional(),
@@ -18,6 +19,9 @@ const requestSchema = z
       .optional(),
   })
   .strict()
+  .refine((data) => Boolean(data.appId || data.packageName), {
+    message: "Either appId or packageName is required",
+  })
   .refine((data) => Boolean(data.tokens) !== Boolean(data.topic), {
     message: "Provide either tokens or topic",
   });
@@ -51,7 +55,11 @@ export async function pushNotificationRoutes(app: FastifyInstance) {
       if (error instanceof AppError) throw error;
 
       request.log.error(
-        { err: error, appId: parsed.data.appId },
+        {
+          err: error,
+          appId: parsed.data.appId,
+          packageName: parsed.data.packageName,
+        },
         "Push notification failed",
       );
 
