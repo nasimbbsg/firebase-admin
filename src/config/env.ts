@@ -21,7 +21,6 @@ const envSchema = z.object({
 
   FIREBASE_PROJECT_ID: z.string().min(1),
   FIREBASE_CLIENT_EMAIL: z.string().min(1),
-  FIREBASE_PRIVATE_KEY: z.string().min(1),
   NOTIFICATION_API_KEY: z.string().min(32),
 
   RTDN_ENABLED: z
